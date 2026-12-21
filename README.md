@@ -63,9 +63,21 @@ O sistema obriga a trocar a senha no primeiro acesso. Depois:
 3. **Entrada** → lance o estoque inicial (motivo *Compra de fornecedor* ou *Outro*).
 4. **Usuários** → crie os operadores (cada um cria a própria senha no primeiro acesso).
 
+### Tela Início
+
+O app abre no **Início**, com botões grandes: **Saída**, **Entrada**, **Estoque** e **Produto novo**, e o botão **Ler código de barras** — leia a etiqueta e escolha *Saída* ou *Entrada*; a tela já abre com o produto escolhido. Avisos de itens no mínimo e de estornos pendentes aparecem no alto.
+O menu de baixo tem só **Início, Saída, Entrada, Estoque** e **Mais**; em *Mais* as outras telas ficam separadas em Consultas, Cadastros e Administração.
+
+### Depois de registrar
+
+O comprovante não abre mais sozinho: aparece um aviso no alto com o botão **Imprimir comprovante**.
+- Na **Saída** para paciente: **+ Outra peça para [paciente]** repete nome, cirurgia, motivo e forma de pagamento — falta só escolher o produto.
+- Na **Entrada**: **+ Outro produto desta compra** repete motivo, fornecedor, nota fiscal e observação.
+
 ### Cadastro rápido (produto que chegou)
 
-Em **Produtos › + Novo produto** (ou em **Entrada › Produto novo?**): tipo, modelo, tamanhos e preço. Para cada tamanho marcado, leia o código de barras e informe **quantas chegaram** — o botão vira *Salvar e dar entrada* e o estoque já entra junto (motivo *Compra de fornecedor*). Cor, marca, fornecedor e estoque mínimo ficam em **Mais opções**.
+Em **Produtos › + Novo produto** (ou em **Início › Produto novo**, ou **Entrada › Produto novo?**): toque no tipo, escreva o modelo (aparecem os modelos já cadastrados daquele tipo), marque os tamanhos e o preço.
+Se o modelo já existe, o app mostra os tamanhos já cadastrados (ficam riscados e bloqueados — o que chegou deles vai pela **Entrada**) e copia preço, marca, fornecedor e estoque mínimo. Ao editar um produto, **+ Outro tamanho deste modelo** abre o cadastro já preenchido. Para cada tamanho marcado, leia o código de barras e informe **quantas chegaram** — o botão vira *Salvar e dar entrada* e o estoque já entra junto (motivo *Compra de fornecedor*). Cor, marca, fornecedor e estoque mínimo ficam em **Mais opções**.
 
 Na **Saída**, *Venda à paciente* já vem marcada, o valor vem do cadastro e a forma de pagamento é escolhida com um toque; nos outros motivos, valor e pagamento somem. Na **Entrada**, *Compra de fornecedor* já vem marcada.
 
@@ -121,6 +133,7 @@ Abra o endereço no celular e:
 
 | Tela | Quem vê | O que faz |
 |---|---|---|
+| Início | todos | Atalhos grandes (Saída, Entrada, Estoque, Produto novo), leitura de código com escolha de saída/entrada e avisos de reposição e estornos. |
 | Leitor de código | todos | Botão **Ler código** (câmera do celular/iPad) e **leitor de mão** USB/Bluetooth nas telas de Saída, Entrada, Estoque e Produtos. Lê código de barras do fabricante (EAN) e QR code. Código desconhecido: grava-se o código no produto na hora. |
 | Saída | todos | Venda à paciente, incluído no pacote cirúrgico, cortesia, troca, perda/avaria, uso interno. Não deixa sair mais do que há em estoque. Gera comprovante para imprimir. |
 | Entrada | todos | Compra de fornecedor, devolução de paciente, troca recebida, outro. |

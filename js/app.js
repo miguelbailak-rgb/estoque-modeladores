@@ -90,6 +90,7 @@ const storage = {
 
 /* ---------------- ícones ---------------- */
 const ICON = {
+  inicio: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
   saida: '<path d="M12 5v14M5 12l7 7 7-7"/>',
   entrada: '<path d="M12 19V5M5 12l7-7 7 7"/>',
   estoque: '<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>',
@@ -333,31 +334,31 @@ function telaTrocarSenha(obrigatoria) {
 }
 
 /* ---------------- estrutura e navegação ---------------- */
-const NAV_OPER = [
-  ['saida', 'Saída'], ['entrada', 'Entrada'], ['produtos', 'Produtos'], ['estoque', 'Estoque'], ['hoje', 'Lançamentos'], ['proteses', 'Próteses'], ['etiquetas', 'Etiquetas'],
-];
-const NAV_CURTO = { hoje: 'Hoje' }; // rótulo que cabe na barra de baixo do celular
-const NAV_ADMIN = [
-  ['painel', 'Painel'], ['saida', 'Saída'], ['entrada', 'Entrada'], ['estoque', 'Estoque'],
-  ['proteses', 'Próteses'], ['hoje', 'Lançamentos'], ['relatorios', 'Relatórios'], ['produtos', 'Produtos'], ['etiquetas', 'Etiquetas'], ['estornos', 'Estornos'],
-  ['usuarios', 'Usuários'], ['auditoria', 'Auditoria'], ['config', 'Configurações'],
-];
-const NAV_GERENTE = [
-  ['estoque', 'Estoque'], ['saida', 'Saída'], ['entrada', 'Entrada'], ['proteses', 'Próteses'],
-  ['hoje', 'Lançamentos'], ['produtos', 'Produtos'], ['etiquetas', 'Etiquetas'], ['estornos', 'Estornos'], ['relatorios', 'Relatórios'],
-];
+// Menu: os 4 atalhos do dia a dia ficam sempre à mostra; o resto fica em "Mais", separado por assunto
+const NAV_BASE = [['inicio', 'Início'], ['saida', 'Saída'], ['entrada', 'Entrada'], ['estoque', 'Estoque']];
+const NAV_MAIS = {
+  operador: [
+    ['Consultas', [['hoje', 'Lançamentos'], ['proteses', 'Próteses']]],
+    ['Cadastros', [['produtos', 'Produtos'], ['etiquetas', 'Etiquetas']]],
+  ],
+  gerente: [
+    ['Consultas', [['hoje', 'Lançamentos'], ['proteses', 'Próteses'], ['relatorios', 'Relatórios']]],
+    ['Cadastros', [['produtos', 'Produtos'], ['etiquetas', 'Etiquetas']]],
+    ['Aprovações', [['estornos', 'Estornos']]],
+  ],
+  admin: [
+    ['Consultas', [['painel', 'Painel'], ['relatorios', 'Relatórios'], ['hoje', 'Lançamentos'], ['proteses', 'Próteses']]],
+    ['Cadastros', [['produtos', 'Produtos'], ['etiquetas', 'Etiquetas']]],
+    ['Administração', [['estornos', 'Estornos'], ['usuarios', 'Usuários'], ['auditoria', 'Auditoria'], ['config', 'Configurações']]],
+  ],
+};
 const ROTAS = {};
-const navAtual = () => (isAdmin() ? NAV_ADMIN : isGerente() ? NAV_GERENTE : NAV_OPER);
-// quantos itens ficam na barra de baixo antes do botão "Mais" (o operador tem nomes curtos: cabem 5)
-const nBarra = (nav) => (nav.length <= 6 ? nav.length : isGestor() ? 4 : 5);
-const rotaInicial = () => (isAdmin() ? 'painel' : isGerente() ? 'estoque' : 'saida');
+const gruposMais = () => NAV_MAIS[isAdmin() ? 'admin' : isGerente() ? 'gerente' : 'operador'];
+const navAtual = () => [...NAV_BASE, ...gruposMais().flatMap(([, itens]) => itens)];
+const rotaInicial = () => 'inicio';
 const rotaAtual = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || rotaInicial());
 
 function shell() {
-  const nav = navAtual();
-  const r = rotaAtual();
-  const badge = (k) => (k === 'estornos' && S.pendentes ? ` <span class="badge count">${S.pendentes}</span>` : '');
-  const bottom = nav.slice(0, nBarra(nav));
   $app.innerHTML = `<div class="shell">
     <header class="topbar">
       <div class="brand"><div class="brand-mark">EM</div><div style="min-width:0"><div class="brand-title">Estoque de Modeladores</div><div class="brand-sub">${esc(CFG.CLINICA || '')}</div></div></div>
@@ -381,18 +382,19 @@ function shell() {
 function desenharNav() {
   const side = document.querySelector('.sidenav'), bot = document.querySelector('.bottomnav');
   if (!side || !bot) return;
-  const nav = navAtual();
   const r = rotaAtual();
   const badge = (k) => (k === 'estornos' && S.pendentes ? ` <span class="badge count">${S.pendentes}</span>` : '');
-  const bottom = nav.slice(0, nBarra(nav));
-  side.innerHTML = nav.map(([k, t]) => `<a href="#/${k}" class="${r === k ? 'on' : ''}">${icon(k)}${t}${badge(k)}</a>`).join('');
-  bot.innerHTML = bottom.map(([k, t]) => `<a href="#/${k}" class="${r === k ? 'on' : ''}" aria-label="${t}">${icon(k)}${NAV_CURTO[k] || t}</a>`).join('')
-    + (nav.length > 6 ? `<button id="b-mais" class="${bottom.some(([k]) => k === r) ? '' : 'on'}">${icon('menu')}Mais${S.pendentes ? ` <span class="badge count" style="font-size:.7rem">${S.pendentes}</span>` : ''}</button>` : '');
-  const mais = document.getElementById('b-mais');
-  if (mais) mais.onclick = () => {
+  const link = ([k, t]) => `<a href="#/${k}" class="${r === k ? 'on' : ''}">${icon(k)}${t}${badge(k)}</a>`;
+  const grupos = gruposMais();
+  const listaGrupos = (grade) => grupos.map(([titulo, itens]) => `<div class="nav-grupo">${esc(titulo)}</div>${grade ? '<div class="nav-grade">' : ''}${itens.map(link).join('')}${grade ? '</div>' : ''}`).join('');
+  side.innerHTML = NAV_BASE.map(link).join('') + listaGrupos();
+  const noMais = grupos.some(([, itens]) => itens.some(([k]) => k === r));
+  bot.innerHTML = NAV_BASE.map(([k, t]) => `<a href="#/${k}" class="${r === k ? 'on' : ''}" aria-label="${t}">${icon(k)}${t}</a>`).join('')
+    + `<button id="b-mais" class="${noMais ? 'on' : ''}">${icon('menu')}Mais${S.pendentes && isGestor() ? ` <span class="badge count" style="font-size:.7rem">${S.pendentes}</span>` : ''}</button>`;
+  document.getElementById('b-mais').onclick = () => {
     const back = document.createElement('div'); back.className = 'drawer-back';
     const dr = document.createElement('div'); dr.className = 'drawer';
-    dr.innerHTML = '<div class="grab"></div>' + nav.slice(nBarra(nav)).map(([k, t]) => `<a href="#/${k}" class="${r === k ? 'on' : ''}">${icon(k)}${t}${badge(k)}</a>`).join('');
+    dr.innerHTML = '<div class="grab"></div>' + listaGrupos(true);
     const fechar = () => { back.remove(); dr.remove(); };
     back.onclick = fechar; dr.onclick = (e) => { if (e.target.closest('a')) fechar(); };
     document.body.append(back, dr);
@@ -790,6 +792,71 @@ function comprovante(m) {
   });
 }
 
+// Depois de registrar: confirmação no alto da tela, com o comprovante num botão (em vez de abrir sozinho)
+function painelFeito(box, { titulo, texto, kind, botoes }) {
+  box.innerHTML = `<div class="feito ${kind}" role="status"><div class="feito-tit">✓ ${esc(titulo)}</div><div class="feito-txt">${texto}</div>
+    <div class="btn-row">${botoes.map((b, i) => `<button type="button" class="btn ${b.cls || ''}" data-fb="${i}">${esc(b.txt)}</button>`).join('')}
+    <button type="button" class="btn ghost" data-fb-x>Fechar aviso</button></div></div>`;
+  box.querySelectorAll('[data-fb]').forEach((bt) => { bt.onclick = () => botoes[Number(bt.dataset.fb)].acao(); });
+  box.querySelector('[data-fb-x]').onclick = () => { box.innerHTML = ''; };
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* =========================================================
+   INÍCIO — atalhos grandes para o dia a dia
+   ========================================================= */
+let abrirComCodigo = null; // código lido no Início: a tela de Saída/Entrada já abre com o produto escolhido
+function pegarCodigoPendente(pk) {
+  const c = abrirComCodigo; abrirComCodigo = null;
+  if (c) setTimeout(() => pk.lerCodigo(c), 0);
+}
+ROTAS.inicio = async (el) => {
+  await produtosRapido();
+  const primeiro = String(S.user.nome || '').trim().split(/\s+/)[0];
+  el.innerHTML = `<div class="page-head"><h1>Olá${primeiro ? ', ' + esc(primeiro) : ''}!</h1></div>
+    <div id="in-avisos"></div>
+    <button type="button" class="btn cam big block" id="in-cam">${icon('camera')}<span>Ler código de barras</span></button>
+    <p class="muted small" style="text-align:center;margin:8px 0 18px">Leia a etiqueta (câmera ou leitor de mão) para ver o produto e escolher <b>saída</b> ou <b>entrada</b>.</p>
+    <div class="atalhos">
+      <a class="atalho out" href="#/saida">${icon('saida')}<b>Saída</b><span>Saiu uma peça</span></a>
+      <a class="atalho in" href="#/entrada">${icon('entrada')}<b>Entrada</b><span>Chegou mercadoria</span></a>
+      <a class="atalho" href="#/estoque">${icon('estoque')}<b>Estoque</b><span>Ver o que tem</span></a>
+      <button type="button" class="atalho" id="in-novo">${icon('produtos')}<b>Produto novo</b><span>Cadastrar</span></button>
+    </div>
+    ${isAdmin() ? '<a class="btn block" href="#/painel" style="margin-top:16px">' + icon('painel') + 'Painel: faturamento, lucro e gráficos</a>' : ''}`;
+  const avisos = () => {
+    const n = S.produtos.filter(precisaRepor).length;
+    el.querySelector('#in-avisos').innerHTML = (isGestor() && S.pendentes ? `<a href="#/estornos" class="warn-box aviso-link"><b>${nf(S.pendentes)}</b> pedido(s) de estorno aguardando aprovação →</a>` : '')
+      + (n ? `<a href="#/estoque?repor=1" class="warn-box aviso-link"><b>${nf(n)}</b> ${n === 1 ? 'item está' : 'itens estão'} no estoque mínimo — ver quais →</a>` : '');
+  };
+  avisos();
+  const mostrar = (p, cod) => {
+    if (!p.ativo) { toast(`${p.nome} está inativo.`, 'err'); return; }
+    modal('Produto lido', `<div class="picked" style="margin-bottom:16px"><div class="main"><div class="title">${esc(p.nome)}</div>
+      <div class="meta small muted">${esc(p.sku)}${p.marca ? ' · ' + esc(p.marca) : ''}</div></div>
+      <div class="side" style="text-align:right"><div class="saldo ${precisaRepor(p) ? 'low' : ''}">${nf(p.saldo)}</div><div class="small muted">${unidade(p, p.saldo)}</div></div></div>
+      <p style="margin:0 0 12px">O que aconteceu com este produto?</p>
+      <div class="atalhos">
+        <button type="button" class="atalho out" data-ir="saida" ${p.saldo > 0 ? '' : 'disabled'}>${icon('saida')}<b>Saída</b><span>${p.saldo > 0 ? 'Saiu do estoque' : 'Sem estoque'}</span></button>
+        <button type="button" class="atalho in" data-ir="entrada">${icon('entrada')}<b>Entrada</b><span>Chegou mais</span></button>
+      </div>`, {
+      onMount(b, close) {
+        b.querySelectorAll('[data-ir]').forEach((bt) => { bt.onclick = () => { abrirComCodigo = cod || p.sku; close(); location.hash = '#/' + bt.dataset.ir; }; });
+      },
+    });
+  };
+  const lido = (cod) => {
+    if (!el.isConnected) return;
+    const p = produtoPorCodigo(cod);
+    if (p) { mostrar(p, cod); return; }
+    codigoNaoCadastrado(limpaCodigo((lerGS1(cod) || {}).gtin || cod), (np) => { if (np) mostrar(np); });
+  };
+  aoLerCodigo = lido;
+  aoAtualizarDados = () => { if (el.isConnected) avisos(); };
+  el.querySelector('#in-cam').onclick = async () => { const c = await lerCodigoCamera(); if (c) lido(c); };
+  el.querySelector('#in-novo').onclick = () => formProduto(null, () => avisos());
+};
+
 /* =========================================================
    SAÍDA
    ========================================================= */
@@ -797,6 +864,7 @@ ROTAS.saida = async (el) => {
   await produtosRapido();
   const L = S.listas;
   el.innerHTML = `<div class="page-head"><h1>Registrar saída</h1></div>
+  <div id="sd-feito"></div>
   <form class="card" id="f-saida" novalidate>
     <div class="field"><span class="label">1. Produto</span><div id="pk"></div></div>
     <div class="field" id="sd-qtd-campo"><label for="sd-qtd">2. Quantidade <span class="qtd-par hidden">— em <b>pares</b> (1 = 1 par)</span></label>${stepperHtml('sd-qtd')}</div>
@@ -896,6 +964,7 @@ ROTAS.saida = async (el) => {
       f.querySelector('.qtd-par').classList.toggle('hidden', !(p && ehPorPar(p.tipo))); preencherValor(); calc();
     } });
   bindStepper(f);
+  pegarCodigoPendente(pk);
   const motivo = () => (f.querySelector('input[name=motivo]:checked') || {}).value;
   const vu = f.querySelector('#sd-vu'), desc = f.querySelector('#sd-desc'), qtd = f.querySelector('#sd-qtd'), pag = f.querySelector('#sd-pag');
   let vuEditado = false;
@@ -955,10 +1024,25 @@ ROTAS.saida = async (el) => {
     } }), f.querySelector('[type=submit]'));
     if (!res) return;
     toast('Saída registrada.', 'ok');
+    // guarda os dados da paciente para lançar a próxima peça dela sem digitar de novo
+    const pac = MOTIVOS_PACIENTE.includes(m) ? { nome, motivo: m, cir: f.querySelector('#sd-cir').value, dcir: f.querySelector('#sd-dcir').value, pag: pagEscolhido() } : null;
     unids = []; marcadas = {};
     await recarregarProdutos();
     f.reset(); f.querySelector('details.mais').open = false; pk.reset(); vuEditado = false; motivoPadrao(); calc();
-    comprovante(res);
+    const botoes = [{ txt: 'Imprimir comprovante', acao: () => comprovante(res) }];
+    if (pac) botoes.unshift({ txt: `+ Outra peça para ${pac.nome}`, cls: 'out', acao: () => mesmaPaciente(pac) });
+    painelFeito(el.querySelector('#sd-feito'), { kind: 'out', titulo: 'Saída registrada',
+      texto: `${nf(q)} ${unidade(p, q)} de <b>${esc(p.nome)}</b>${pac ? ' — ' + esc(pac.nome) : ''} · ${esc(m)}`, botoes });
+  };
+  // "+ Outra peça para a mesma paciente": repete paciente, cirurgia, motivo e pagamento; falta só escolher o produto
+  const mesmaPaciente = (pac) => {
+    const r = f.querySelector(`input[name=motivo][value="${CSS.escape(pac.motivo)}"]`);
+    if (r) { r.checked = true; motivoTocado = true; }
+    const pp = pac.pag && f.querySelector(`input[name=pagp][value="${CSS.escape(pac.pag)}"]`); if (pp) pp.checked = true;
+    aoMudarMotivo();
+    f.querySelector('#sd-nome').value = pac.nome; f.querySelector('#sd-cir').value = pac.cir || ''; f.querySelector('#sd-dcir').value = pac.dcir || '';
+    el.querySelector('#sd-feito').innerHTML = `<div class="info-box">Lançando outra peça para <b>${esc(pac.nome)}</b>. Escolha o produto.</div>`;
+    const busca = f.querySelector('#pk input'); if (busca) busca.focus();
   };
 };
 
@@ -969,6 +1053,7 @@ ROTAS.entrada = async (el) => {
   await produtosRapido();
   const L = S.listas;
   el.innerHTML = `<div class="page-head"><h1>Registrar entrada</h1></div>
+  <div id="en-feito"></div>
   <form class="card" id="f-ent" novalidate>
     <div class="field"><span class="label">1. Produto</span><div id="pk"></div></div>
     <div class="field" id="en-qtd-campo"><label for="en-qtd">2. Quantidade <span class="qtd-par hidden">— em <b>pares</b> (1 = 1 par)</span></label>${stepperHtml('en-qtd')}</div>
@@ -1027,7 +1112,7 @@ ROTAS.entrada = async (el) => {
     if (g) { addLinha({ serie: g.serie, lote: g.lote, incerto: g.incerto }); if (!g.serie) toast('O código não trouxe o nº de série: digite-o na linha.', ''); return; }
     if (produtoPorCodigo(cod)) { addLinha({}); return; } // leu o código do produto: abre linha para digitar a série
   };
-  let motivoTocado = false;
+  let motivoTocado = false, mesmaCompra = false; // mesmaCompra: fornecedor e nota vêm da entrada anterior
   f.querySelectorAll('input[name=motivo]').forEach((r) => r.addEventListener('change', () => { motivoTocado = true; }));
   const motivoPadrao = () => { motivoTocado = false; f.querySelector('input[name=motivo][value="Compra de fornecedor"]').checked = true; };
   motivoPadrao();
@@ -1051,10 +1136,11 @@ ROTAS.entrada = async (el) => {
     desenharLinhas();
     f.querySelector('.qtd-par').classList.toggle('hidden', !(p && ehPorPar(p.tipo)));
     if (p && isAdmin() && p.custo !== undefined) custo.value = money2(p.custo);
-    forn.value = p ? (p.fornecedor || '') : '';
+    if (!mesmaCompra) forn.value = p ? (p.fornecedor || '') : '';
     calc();
   } });
   bindStepper(f);
+  pegarCodigoPendente(pk);
   f.addEventListener('input', calc);
   f.onsubmit = async (e) => {
     e.preventDefault();
@@ -1075,10 +1161,22 @@ ROTAS.entrada = async (el) => {
     } }), f.querySelector('[type=submit]'));
     if (!res) return;
     toast('Entrada registrada.', 'ok');
-    linhas = [];
+    const compra = { motivo: m, forn: forn.value, nf: f.querySelector('#en-nf').value, obs: f.querySelector('#en-obs').value };
+    linhas = []; mesmaCompra = false;
     await recarregarProdutos();
     f.reset(); f.querySelector('details.mais').open = false; motivoPadrao(); pk.reset(); calc();
-    comprovante(res);
+    painelFeito(el.querySelector('#en-feito'), { kind: 'in', titulo: 'Entrada registrada',
+      texto: `${nf(q)} ${p.controla_serie ? 'prótese(s)' : unidade(p, q)} de <b>${esc(p.nome)}</b> · ${esc(m)}${compra.nf ? ' · NF ' + esc(compra.nf) : ''}`,
+      botoes: [{ txt: '+ Outro produto desta compra', cls: 'in', acao: () => outroDaCompra(compra) }, { txt: 'Imprimir comprovante', acao: () => comprovante(res) }] });
+  };
+  // "+ Outro produto desta compra": repete motivo, fornecedor, nota e observação; falta só o produto e a quantidade
+  const outroDaCompra = (c) => {
+    const r = f.querySelector(`input[name=motivo][value="${CSS.escape(c.motivo)}"]`); if (r) { r.checked = true; motivoTocado = true; }
+    forn.value = c.forn; f.querySelector('#en-nf').value = c.nf; f.querySelector('#en-obs').value = c.obs;
+    mesmaCompra = true;
+    if (c.forn || c.nf || c.obs) f.querySelector('details.mais').open = true;
+    el.querySelector('#en-feito').innerHTML = `<div class="info-box">Mesma compra${c.forn ? ' de <b>' + esc(c.forn) + '</b>' : ''}${c.nf ? ' · NF <b>' + esc(c.nf) + '</b>' : ''}. Escolha o próximo produto.</div>`;
+    const busca = f.querySelector('#pk input'); if (busca) busca.focus();
   };
 };
 
@@ -1098,6 +1196,7 @@ ROTAS.estoque = async (el) => {
     <div id="es-resumo"></div>
     <div class="list" id="es-lista"></div>`;
   const q = el.querySelector('#es-q'), tipo = el.querySelector('#es-tipo'), low = el.querySelector('#es-low');
+  if (/[?&]repor=1/.test(location.hash)) low.checked = true;
   const desenhar = () => {
     const termos = norm(q.value).split(/\s+/).filter(Boolean);
     const lista = S.produtos.filter((p) => (isGestor() ? true : p.ativo))
@@ -1543,11 +1642,14 @@ ROTAS.produtos = async (el) => {
 function formProduto(p, depois, inicial = {}) { // depois({ entradas }) — entradas = nº de itens que já entraram no estoque pelo cadastro
   const L = S.listas; const novo = !p; p = p || { ativo: true, estoque_minimo: 0, ...inicial };
   const tamanhos = L.tamanho || [];
+  const tipos = [...new Set([...(L.tipo || []), p.tipo].filter(Boolean))];
   modal(novo ? 'Novo produto' : 'Editar produto', `<form id="f-prod" novalidate>
-    <div class="grid2">
-      <div class="field"><label for="p-tipo">Tipo</label><select id="p-tipo" required>${optionsHtml(L.tipo, p.tipo, 'Selecione')}</select></div>
-      <div class="field" id="p-modelo-campo"><label for="p-modelo">Modelo</label><input id="p-modelo" type="text" value="${esc(p.modelo)}" placeholder="${esc(dicaTipo(p.tipo).modelo)}" required></div>
-    </div>
+    <div class="field"><span class="label">1. Tipo</span>
+      <div class="pills tipos" role="radiogroup" aria-label="Tipo">${tipos.map((t) => `<label class="pill"><input type="radio" name="ptipo" value="${esc(t)}" ${t === p.tipo ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>
+      <select id="p-tipo" class="hidden" aria-hidden="true" tabindex="-1">${optionsHtml(tipos, p.tipo, 'Selecione')}</select></div>
+    <div class="field" id="p-modelo-campo"><label for="p-modelo">2. Modelo</label><input id="p-modelo" type="text" list="dl-pmod" autocomplete="off" value="${esc(p.modelo)}" placeholder="${esc(dicaTipo(p.tipo).modelo)}" required>
+      <datalist id="dl-pmod"></datalist><span class="hint" id="p-modelo-hint">Comece a digitar: aparecem os modelos já cadastrados deste tipo.</span></div>
+    <div class="info-box hidden" id="p-existe"></div>
     <div id="p-prot" class="hidden">${(() => {
       const partes = String(p.modelo || '').split(' · ');
       const pega = (lista) => partes.find((x) => lista.includes(x)) || '';
@@ -1567,7 +1669,7 @@ function formProduto(p, depois, inicial = {}) { // depois({ entradas }) — entr
     <div class="info-box dica-tipo ${dicaTipo(p.tipo).dica ? '' : 'hidden'}" id="p-dica">${esc(dicaTipo(p.tipo).dica)}</div>
     <div>
     </div>
-    <div id="p-tams-bloco">${novo ? `<div class="field"><span class="label">Tamanhos</span><span class="hint">Marque um ou vários — cada tamanho vira um item de estoque.</span>
+    <div id="p-tams-bloco">${novo ? `<div class="field"><span class="label">3. Tamanhos</span><span class="hint">Marque um ou vários — cada tamanho vira um item de estoque.</span>
         <div class="pills">${tamanhos.map((t) => `<label class="pill"><input type="checkbox" name="tam" value="${esc(t)}"><span>${esc(t)}</span></label>`).join('')}</div></div>`
       : `<div class="field"><label for="p-tam">Tamanho</label><select id="p-tam">${optionsHtml([...new Set([...tamanhos, p.tamanho])], p.tamanho)}</select></div>`}</div>
     ${novo ? `<div class="field"><span class="label" id="p-cbs-titulo">Código de barras e quantidade de cada tamanho</span>
@@ -1594,7 +1696,7 @@ function formProduto(p, depois, inicial = {}) { // depois({ entradas }) — entr
       </div>
       <div class="field"><label for="p-obs">Observações</label><textarea id="p-obs">${esc(p.observacoes)}</textarea></div>
     </details>
-    <div class="btn-row end">${novo || !isAdmin() ? '' : '<button type="button" class="btn danger" id="p-apagar">Apagar</button><button type="button" class="btn" id="p-hist">Histórico de preços</button>'}<button type="button" class="btn" data-x>Cancelar</button><button class="btn primary big" type="submit" id="p-salvar">Salvar</button></div>
+    <div class="btn-row end">${novo || !isAdmin() ? '' : '<button type="button" class="btn danger" id="p-apagar">Apagar</button><button type="button" class="btn" id="p-hist">Histórico de preços</button>'}${novo || ehProtese(p.tipo) ? '' : '<button type="button" class="btn" id="p-outro-tam">+ Outro tamanho deste modelo</button>'}<button type="button" class="btn" data-x>Cancelar</button><button class="btn primary big" type="submit" id="p-salvar">Salvar</button></div>
   </form>`, {
     onMount(b, close) {
       const mg = () => { const c = parseNum(b.querySelector('#p-custo').value) || 0, v = parseNum(b.querySelector('#p-preco').value) || 0; b.querySelector('#p-margem').textContent = v ? `Margem: ${pct((v - c) / v)} · lucro por ${ehPorPar(b.querySelector('#p-tipo').value) ? 'par' : 'peça'} ${brl(v - c)}` : ''; };
@@ -1607,6 +1709,21 @@ function formProduto(p, depois, inicial = {}) { // depois({ entradas }) — entr
         b.querySelector('#p-custo-campo').classList.toggle('hidden', pr || !isAdmin());
         b.querySelector('#p-preco-campo').classList.toggle('hidden', pr);
         b.querySelector('#p-margem').classList.toggle('hidden', pr || !isAdmin());
+      };
+      const selTipo = b.querySelector('#p-tipo');
+      b.querySelectorAll('input[name=ptipo]').forEach((r) => r.addEventListener('change', () => { selTipo.value = r.value; selTipo.dispatchEvent(new Event('change')); }));
+      // sugestões de modelo: os já cadastrados do tipo escolhido (evita escrever o mesmo modelo de dois jeitos)
+      const sugerirModelos = () => {
+        const t = norm(selTipo.value).trim();
+        const ms = [...new Set(S.produtos.filter((x) => norm(x.tipo).trim() === t && x.modelo).map((x) => x.modelo))].sort();
+        b.querySelector('#dl-pmod').innerHTML = ms.map((m) => `<option value="${esc(m)}">`).join('');
+        b.querySelector('#p-modelo-hint').textContent = ms.length ? `Já cadastrados deste tipo: ${ms.slice(0, 4).join(' · ')}${ms.length > 4 ? '…' : ''}. Toque no campo para escolher.` : '';
+      };
+      selTipo.addEventListener('change', sugerirModelos); sugerirModelos();
+      const outroTam = b.querySelector('#p-outro-tam');
+      if (outroTam) outroTam.onclick = () => {
+        close();
+        formProduto(null, depois, { tipo: p.tipo, modelo: p.modelo, cor: p.cor, marca: p.marca, fornecedor: p.fornecedor, preco: p.preco, custo: p.custo, estoque_minimo: p.estoque_minimo });
       };
       modoProtese();
       b.querySelector('#p-tipo').addEventListener('change', modoProtese);
@@ -1676,6 +1793,42 @@ function formProduto(p, depois, inicial = {}) { // depois({ entradas }) — entr
         b.querySelectorAll('input[name=tam]').forEach((x) => x.addEventListener('change', desenharCbs));
         b.querySelector('#pp-vol').addEventListener('input', desenharCbs);
         b.querySelector('#p-tipo').addEventListener('change', desenharCbs);
+        // Modelo que já existe: mostra os tamanhos já cadastrados (ficam bloqueados — o que chegou deles vai pela Entrada)
+        // e copia preço, marca, fornecedor e estoque mínimo do cadastro que já existe
+        const tocados = new Set();
+        ['#p-preco', '#p-marca', '#p-forn', '#p-min', '#p-custo'].forEach((id) => b.querySelector(id).addEventListener('input', () => tocados.add(id)));
+        const igualN = (a, c) => norm(a).trim() === norm(c).trim();
+        const conferirExistentes = () => {
+          const t = selTipo.value, m = b.querySelector('#p-modelo').value, cor = b.querySelector('#p-cor').value, marca = b.querySelector('#p-marca').value;
+          const ja = !t || !m.trim() || ehProtese(t) ? [] : S.produtos.filter((x) => igualN(x.tipo, t) && igualN(x.modelo, m) && igualN(x.cor, cor)
+            && (!norm(x.marca).trim() || !norm(marca).trim() || igualN(x.marca, marca)));
+          const tamsJa = new Set(ja.map((x) => norm(x.tamanho).trim()));
+          let mudou = false;
+          b.querySelectorAll('input[name=tam]').forEach((x) => {
+            const bloq = tamsJa.has(norm(x.value).trim());
+            if (bloq && x.checked) { x.checked = false; mudou = true; }
+            x.disabled = bloq; x.closest('.pill').classList.toggle('ja', bloq);
+            x.closest('.pill').title = bloq ? 'Já cadastrado — use a tela Entrada' : '';
+          });
+          const box = b.querySelector('#p-existe');
+          box.classList.toggle('hidden', !ja.length);
+          if (ja.length) {
+            const ord = (x) => { const i = tamanhos.indexOf(x.tamanho); return i < 0 ? 99 : i; };
+            const lista = [...ja].sort((x, y) => ord(x) - ord(y));
+            box.innerHTML = `Este modelo já está cadastrado: ${lista.map((x) => `<b>${esc(x.tamanho)}</b> (${nf(x.saldo)} em estoque)`).join(', ')}.<br>
+              Aqui, marque só os <b>tamanhos novos</b>. Mercadoria que chegou desses tamanhos vai pela tela <a href="#/entrada" data-x>Entrada</a>.`;
+            const ref = lista[0];
+            const pre = (id, v) => { const i = b.querySelector(id); if (i && !tocados.has(id) && (v || v === 0)) i.value = v; };
+            pre('#p-preco', money2(ref.preco)); pre('#p-marca', ref.marca); pre('#p-forn', ref.fornecedor); pre('#p-min', ref.estoque_minimo);
+            if (isAdmin() && ref.custo !== undefined) pre('#p-custo', money2(ref.custo));
+            mg();
+          }
+          if (mudou) desenharCbs();
+        };
+        ['#p-modelo', '#p-cor', '#p-marca'].forEach((id) => b.querySelector(id).addEventListener('input', conferirExistentes));
+        b.querySelector('#p-modelo').addEventListener('change', conferirExistentes);
+        selTipo.addEventListener('change', conferirExistentes);
+        conferirExistentes();
         desenharCbs();
       }
       const apg = b.querySelector('#p-apagar');

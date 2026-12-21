@@ -425,3 +425,37 @@ tr.clic:hover td { background: color-mix(in srgb, var(--accent) 6%, transparent)
 /* contador de pedidos no botão "Mais": fica no canto do ícone, sem empurrar o botão para fora da barra */
 .bottomnav button { position: relative; }
 .bottomnav .badge.count { position: absolute; top: 5px; left: calc(50% + 6px); min-width: 20px; padding: 1px 6px; }
+
+/* ---------- Início: atalhos grandes ---------- */
+.atalhos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.atalho {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 120px; padding: 16px;
+  border-radius: var(--radius); border: 1.5px solid var(--line-2); background: var(--surface); color: var(--ink);
+  text-decoration: none; text-align: left; font: inherit; cursor: pointer;
+}
+.atalho svg { width: 34px; height: 34px; margin-bottom: 6px; color: var(--accent); }
+.atalho b { font-size: 1.3rem; }
+.atalho span { font-size: .95rem; color: var(--ink-3); }
+.atalho.out { background: var(--out); border-color: var(--out); color: #fff; }
+.atalho.in { background: var(--in); border-color: var(--in); color: #fff; }
+.atalho.out svg, .atalho.in svg, .atalho.out span, .atalho.in span { color: #fff; }
+.atalho.out span, .atalho.in span { opacity: .9; }
+.atalho:disabled { opacity: .45; cursor: default; }
+.aviso-link { display: block; text-decoration: none; font-size: 1.05rem; }
+
+/* ---------- Menu agrupado ---------- */
+.nav-grupo { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); padding: 14px 16px 4px; }
+.drawer .nav-grupo:first-of-type { padding-top: 4px; }
+
+/* ---------- Confirmação depois de registrar ---------- */
+.feito { border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; border: 2px solid var(--in); background: var(--in-soft); }
+.feito.out { border-color: var(--out); background: var(--out-soft); }
+.feito-tit { font-weight: 800; font-size: 1.2rem; color: var(--in); }
+.feito.out .feito-tit { color: var(--out); }
+.feito-txt { margin: 4px 0 12px; }
+
+/* ---------- Cadastro: tipo em botões e tamanhos já cadastrados ---------- */
+.pills.tipos .pill span { min-height: 48px; }
+.pill.ja span { opacity: .45; text-decoration: line-through; cursor: not-allowed; }
+.drawer .nav-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.drawer .nav-grade a { padding: 14px 12px; gap: 10px; }
